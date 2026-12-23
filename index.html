@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClipForge — Browser Video Maker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon">🎬</span>
+        <span class="brand-name">ClipForge</span>
+        <span class="brand-badge">Studio</span>
+      </div>
+
+      <div class="project-controls">
+        <input id="projectTitle" class="title-input" type="text" value="My Video Project" aria-label="Project Title" />
+        <select id="aspectRatio" class="select-input" aria-label="Aspect Ratio">
+          <option value="9:16">9:16 (Reels / Shorts)</option>
+          <option value="16:9">16:9 (YouTube / HD)</option>
+          <option value="1:1">1:1 (Square)</option>
+        </select>
+      </div>
+
+      <div class="top-actions">
+        <button id="btnImportJson" class="btn btn-ghost" title="Load project JSON">Load</button>
+        <button id="btnExportJson" class="btn btn-ghost" title="Save project JSON">Save</button>
+        <button id="btnExportVideo" class="btn btn-primary">
+          <span>⬇ Export Video</span>
+        </button>
+      </div>
+      <input id="jsonFileInput" type="file" accept=".json,application/json" hidden />
+    </header>
+
+    <!-- Main 3-Pane Workspace -->
+    <main class="workspace">
+      <!-- Left Panel: Scenes & Audio -->
+      <aside class="panel panel-left">
+        <div class="panel-section">
+          <div class="panel-header">
+            <h2>Scenes</h2>
+            <button id="btnAddScene" class="btn btn-sm btn-accent">+ Add Scene</button>
+          </div>
+          <div id="sceneList" class="scene-list"></div>
+        </div>
+
+        <div class="panel-section audio-section">
+          <div class="panel-header">
+            <h2>Audio Track</h2>
+          </div>
+          <div class="audio-box">
+            <label class="file-btn">
+              <input id="audioFileInput" type="file" accept="audio/*" hidden />
+              <span>🎵 Upload Audio</span>
+            </label>
+            <div id="audioFileName" class="audio-name">No audio selected</div>
+            <div class="control-row">
+              <label for="audioVolume">Volume</label>
+              <input id="audioVolume" type="range" min="0" max="1" step="0.05" value="0.8" />
+            </div>
+            <button id="btnClearAudio" class="btn btn-xs btn-ghost" style="display:none;">Remove Audio</button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center: Live Canvas Preview -->
+      <section class="stage-area">
+        <div class="canvas-wrapper">
+          <canvas id="previewCanvas" width="720" height="1280"></canvas>
+          <div id="exportOverlay" class="export-overlay" hidden>
+            <div class="export-card">
+              <h3>Rendering Video…</h3>
+              <div class="progress-track">
+                <div id="exportProgressBar" class="progress-fill"></div>
+              </div>
+              <p id="exportStatusText">0%</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="transport-bar">
+          <button id="btnPlayPause" class="btn btn-play" title="Play / Pause">▶</button>
+          <button id="btnStop" class="btn btn-ghost btn-sm" title="Stop & Reset">⏹</button>
+          <span id="timeDisplay" class="time-display">00:00.0 / 00:00.0</span>
+          <input id="seekBar" class="seek-bar" type="range" min="0" max="100" step="0.1" value="0" aria-label="Seek timeline" />
+        </div>
+      </section>
+
+      <!-- Right Panel: Scene Inspector -->
+      <aside class="panel panel-right">
+        <div class="panel-header">
+          <h2>Scene Properties</h2>
+        </div>
+
+        <div id="inspectorBody" class="inspector-body">
+          <div class="control-group">
+            <label for="sceneDuration">Duration (seconds)</label>
+            <input id="sceneDuration" type="number" min="1" max="30" step="0.5" value="3" />
+          </div>
+
+          <div class="control-group">
+            <label for="sceneBgType">Background Type</label>
+            <select id="sceneBgType">
+              <option value="gradient">Gradient</option>
+              <option value="solid">Solid Color</option>
+              <option value="image">Image</option>
+              <option value="video">Video Clip</option>
+            </select>
+          </div>
+
+          <div id="bgSolidControls" class="control-group" hidden>
+            <label for="sceneBgColor1">Background Color</label>
+            <input id="sceneBgColor1" type="color" value="#1e1b4b" />
+          </div>
+
+          <div id="bgGradientControls" class="control-group">
+            <div class="color-pair">
+              <div>
+                <label for="sceneGradStart">Color 1</label>
+                <input id="sceneGradStart" type="color" value="#0f172a" />
+              </div>
+              <div>
+                <label for="sceneGradEnd">Color 2</label>
+                <input id="sceneGradEnd" type="color" value="#6d28d9" />
+              </div>
+            </div>
+          </div>
+
+          <div id="bgMediaControls" class="control-group" hidden>
+            <label class="file-btn">
+              <input id="sceneMediaInput" type="file" accept="image/*,video/*" hidden />
+              <span>📁 Choose Image / Video</span>
+            </label>
+            <div id="sceneMediaName" class="muted-text">No media selected</div>
+          </div>
+
+          <hr class="divider" />
+
+          <div class="control-group">
+            <label for="sceneTitle">Headline Text</label>
+            <input id="sceneTitle" type="text" placeholder="Main headline..." />
+          </div>
+
+          <div class="control-group">
+            <label for="sceneSubtitle">Subtitle Text</label>
+            <textarea id="sceneSubtitle" rows="2" placeholder="Supporting text..."></textarea>
+          </div>
+
+          <div class="color-pair">
+            <div>
+              <label for="sceneTextColor">Text Color</label>
+              <input id="sceneTextColor" type="color" value="#ffffff" />
+            </div>
+            <div>
+              <label for="sceneFontSize">Font Size</label>
+              <input id="sceneFontSize" type="number" min="20" max="140" value="64" />
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label for="sceneTextPos">Text Position</label>
+            <select id="sceneTextPos">
+              <option value="center">Center</option>
+              <option value="top">Top</option>
+              <option value="bottom">Bottom</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label for="sceneAnim">Text Animation</label>
+            <select id="sceneAnim">
+              <option value="slideUp">Slide Up</option>
+              <option value="fadeIn">Fade In</option>
+              <option value="zoomIn">Zoom In</option>
+              <option value="none">None</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label for="sceneTransition">Transition Out</label>
+            <select id="sceneTransition">
+              <option value="crossfade">Crossfade</option>
+              <option value="cut">Hard Cut</option>
+            </select>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom Timeline Strip -->
+    <footer class="timeline-bar">
+      <div id="timelineTrack" class="timeline-track"></div>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
